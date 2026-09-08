@@ -34,28 +34,24 @@ wifi-report-AI_V.2/
 ├── start.sh          # Shell script สำหรับเริ่มต้นการทำงานของระบบ
 ├── package.json      # รายการ Dependencies และ Scripts ของ Node.js
 └── .gitignore        # ไฟล์และโฟลเดอร์ที่ไม่ต้องการนำขึ้น Git
-
-## Getting Started
+---
+Getting Started
 git clone [https://github.com/wosangxr/wifi-report-AI_V.2.git](https://github.com/wosangxr/wifi-report-AI_V.2.git)
 cd wifi-report-AI_V.2
-
-## ติดตั้ง Dependencies
+---
+ติดตั้ง Dependencies
 npm install
-
-## รันเซิร์ฟเวอร์
-
+---
+รันเซิร์ฟเวอร์
 npm start
-# หรือรันผ่าน start.sh
-chmod +x start.sh
-./start.sh
-
-## วิธีรันด้วย Docker
+---
+วิธีรันด้วย Docker
 docker build -t wifi-report-ai:v2 .
-
-## Run Container
+---
+Run Container
 docker run -d -p 3000:3000 --name wifi-report-app wifi-report-ai:v2
-
-## Environment Variables (ถ้ามี)
+---
+Environment Variables (ถ้ามี)
 PORT=3000
-# AI_API_KEY=your_api_key_here
+AI_API_KEY=your_api_key_here
 ในส่วนของฟีเจอร์ AI ของโปรเจกต์นี้ ตัวระบบใช้ API ของโมเดลตัวไหน (เช่น Gemini API หรือ OpenAI)

@@ -39,19 +39,29 @@ wifi-report-AI_V.2/
 
 git clone [https://github.com/wosangxr/wifi-report-AI_V.2.git](https://github.com/wosangxr/wifi-report-AI_V.2.git)
 cd wifi-report-AI_V.2
+
 ---
+
 ติดตั้ง Dependencies
 npm install
+
 ---
+
 รันเซิร์ฟเวอร์
 npm start
+
 ---
+
 วิธีรันด้วย Docker
 docker build -t wifi-report-ai:v2 .
+
 ---
+
 Run Container
 docker run -d -p 3000:3000 --name wifi-report-app wifi-report-ai:v2
+
 ---
+
 Environment Variables (ถ้ามี)
 PORT=3000
 AI_API_KEY=your_api_key_here

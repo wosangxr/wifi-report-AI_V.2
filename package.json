@@ -1,7 +1,7 @@
 {
   "name": "wifi-ai-backend",
   "version": "2.1.0",
-  "description": "WiFi Report — Express + Supabase",
+  "description": "WiFi Report — Express (เก็บข้อมูลเป็นไฟล์หรือ Supabase)",
   "private": true,
   "main": "server.js",
   "type": "commonjs",

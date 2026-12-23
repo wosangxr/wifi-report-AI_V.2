@@ -158,7 +158,7 @@
     function issueCard(issue) {
         const level = levelOf(issue);
         const resolved = isResolved(issue);
-        const imageUrl = /^(https?:\/\/|data:image\/)/.test(issue.image_url || '') ? escapeHtml(issue.image_url) : '';
+        const imageUrl = /^(https?:\/\/|\/api\/images\/)/.test(issue.image_url || '') ? escapeHtml(issue.image_url) : '';
         const details = issue.details && issue.details !== '-' ? `<p class="details">${escapeHtml(issue.details)}</p>` : '';
         const time = new Date(issue.created_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
         return `

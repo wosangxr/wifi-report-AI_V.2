@@ -1,15 +1,24 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
 const { createApp, startOfMonthBangkok } = require('../lib/app');
 const { createAuth } = require('../lib/auth');
+const { createFileStore } = require('../lib/file-store');
 const { createSignalAnalyzer } = require('../lib/signal-ai');
-const { createMemoryStore } = require('./memory-store');
 
 const quietAnalyzer = {
     analyze: async () => ({ success: true, signal_level: 3 }),
     isOnline: async () => true
 };
+
+function tempDir(t) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wifi-test-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    return dir;
+}
 
 async function listen(t, handler) {
     const server = http.createServer(handler).listen(0, '127.0.0.1');
@@ -19,7 +28,7 @@ async function listen(t, handler) {
 }
 
 async function start(t, options = {}) {
-    const store = 'store' in options ? options.store : createMemoryStore();
+    const store = 'store' in options ? options.store : createFileStore(tempDir(t));
     const url = await listen(t, createApp({
         store,
         auth: createAuth({ password: 'secret-pass' }),
@@ -88,7 +97,7 @@ test('ปฏิเสธข้อมูลไม่ถูกต้อง', async
 
 test('อัปโหลดรูปไม่สำเร็จ ยังรับเรื่องและบอกผู้ใช้', async t => {
     t.mock.method(console, 'error', () => {});
-    const store = createMemoryStore();
+    const store = createFileStore(tempDir(t));
     store.saveImage = async () => { throw new Error('storage down'); };
     const app = await start(t, { store });
     const res = await submit(app, reportForm({}, png));
@@ -101,7 +110,7 @@ test('API ผู้ดูแลทุกตัวต้องล็อกอิ�
     const app = await start(t);
     await submit(app, reportForm());
     const endpoints = [
-        ['GET', '/api/issues'], ['PUT', '/api/issues/1/status'], ['DELETE', '/api/issues/1'],
+        ['GET', '/api/issues'], ['GET', '/api/images/x.png'], ['PUT', '/api/issues/1/status'], ['DELETE', '/api/issues/1'],
         ['POST', '/api/reset'], ['POST', '/api/clear-all']
     ];
     const expires = Date.now() + 1e6;
@@ -155,7 +164,7 @@ test('ไม่มีฐานข้อมูล เว็บยังเปิ�
 
 test('ไม่เผยไฟล์ฝั่ง server และข้อความ error ภายใน', async t => {
     t.mock.method(console, 'error', () => {});
-    const store = createMemoryStore();
+    const store = createFileStore(tempDir(t));
     store.countByLocation = async () => { throw new Error('password=hunter2'); };
     const app = await start(t, { store });
     for (const path of ['/server.js', '/package.json', '/lib/auth.js', '/.env']) {
@@ -164,6 +173,61 @@ test('ไม่เผยไฟล์ฝั่ง server และข้อคว
     const res = await fetch(`${app.url}/api/ranking`);
     assert.equal(res.status, 500);
     assert.ok(!(await res.text()).includes('hunter2'));
+});
+
+test('ข้อมูลและรูปยังอยู่หลังเริ่ม server ใหม่ และรูปดูได้เฉพาะผู้ดูแล', async t => {
+    const dir = tempDir(t);
+    const before = await start(t, { store: createFileStore(dir) });
+    const cookie = await before.login();
+    for (let i = 0; i < 3; i++) await submit(before, reportForm({}, png));
+    await before.json('PUT', '/api/issues/1/status', { status: 'resolved' }, cookie);
+    await before.json('DELETE', '/api/issues/3', null, cookie);
+    await before.json('POST', '/api/reset', null, cookie);
+
+    const app = await start(t, { store: createFileStore(dir) });
+    const admin = await app.login();
+    const issues = await (await app.json('GET', '/api/issues', null, admin)).json();
+    assert.deepEqual(issues.map(r => [r.id, r.status]), [[2, 'pending'], [1, 'resolved']]);
+    assert.equal((await (await app.json('GET', '/api/ranking')).json())[0].count, 0);
+
+    const image = issues[0].image_url;
+    assert.equal((await app.json('GET', image)).status, 401);
+    const res = await app.json('GET', image, null, admin);
+    assert.equal(res.headers.get('content-type'), 'image/png');
+    assert.equal(await res.text(), 'fake');
+    for (const name of ['..%2freports.json', 'missing.png']) {
+        assert.equal((await app.json('GET', `/api/images/${name}`, null, admin)).status, 404, name);
+    }
+
+    await submit(app, reportForm());
+    assert.equal((await app.store.listReports())[0].id, 4, 'ต้องไม่ใช้เลขของรายการที่ลบแล้วซ้ำ');
+});
+
+test('แจ้งพร้อมกันหลายคน ไม่มีรายการหายหรือเลขซ้ำ', async t => {
+    const dir = tempDir(t);
+    const app = await start(t, { store: createFileStore(dir) });
+    const results = await Promise.all(Array.from({ length: 30 }, () => submit(app, reportForm())));
+    assert.ok(results.every(r => r.status === 201));
+    const ids = (await createFileStore(dir).listReports()).map(r => r.id);
+    assert.equal(new Set(ids).size, 30);
+});
+
+test('บันทึกลงดิสก์ไม่สำเร็จ ต้องบอกว่าไม่สำเร็จและไม่ค้างในรายการ', async t => {
+    t.mock.method(console, 'error', () => {});
+    const app = await start(t);
+    const failing = t.mock.method(fs.promises, 'rename', async () => { throw new Error('disk full'); });
+    assert.equal((await submit(app, reportForm())).status, 500);
+    assert.equal((await app.store.listReports()).length, 0);
+    failing.mock.restore();
+    assert.equal((await submit(app, reportForm())).status, 201);
+});
+
+test('ไฟล์ข้อมูลเสีย ไม่เริ่มทำงานและไม่ทับไฟล์เดิม', t => {
+    const dir = tempDir(t);
+    const file = path.join(dir, 'reports.json');
+    fs.writeFileSync(file, '{"reports": [');
+    assert.throws(() => createFileStore(dir), /เสียหาย/);
+    assert.equal(fs.readFileSync(file, 'utf8'), '{"reports": [');
 });
 
 test('analyzer อ่านผลจาก OCR service และทนต่อ service ล่ม', async t => {

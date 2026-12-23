@@ -1,7 +1,9 @@
 require('dotenv').config({ quiet: true });
+const path = require('path');
 const { createClient } = require('@supabase/supabase-js');
 const { createApp } = require('./lib/app');
 const { createAuth } = require('./lib/auth');
+const { createFileStore } = require('./lib/file-store');
 const { createSignalAnalyzer } = require('./lib/signal-ai');
 const { createSupabaseStore } = require('./lib/store');
 
@@ -12,8 +14,13 @@ if (env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) {
     store = createSupabaseStore(createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY, {
         auth: { persistSession: false }
     }));
+} else if (env.SUPABASE_URL || env.SUPABASE_SERVICE_KEY) {
+    // ตั้งใจใช้ Supabase แต่ค่าไม่ครบ อย่าแอบไปเก็บลงไฟล์แทน
+    console.warn('⚠️  ต้องตั้งทั้ง SUPABASE_URL และ SUPABASE_SERVICE_KEY — ตอนนี้บันทึกและอ่านข้อมูลไม่ได้');
 } else {
-    console.warn('⚠️  ยังไม่ได้ตั้ง SUPABASE_URL / SUPABASE_SERVICE_KEY — บันทึกและอ่านข้อมูลไม่ได้');
+    const dataDir = path.resolve(__dirname, env.DATA_DIR || 'data');
+    store = createFileStore(dataDir);
+    console.log(`💾 เก็บข้อมูลเป็นไฟล์ที่ ${dataDir}`);
 }
 if (!env.ADMIN_PASSWORD) console.warn('⚠️  ยังไม่ได้ตั้ง ADMIN_PASSWORD — เข้าหน้าผู้ดูแลไม่ได้');
 

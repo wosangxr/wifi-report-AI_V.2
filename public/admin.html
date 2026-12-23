@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ผู้ดูแลระบบ - WiFi Admin Center</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="admin.css">
+</head>
+
+<body>
+    <button id="globalThemeToggle" class="floating-btn" title="เปลี่ยนธีม" aria-label="เปลี่ยนธีม"><i class="bx bx-sun"></i></button>
+    <div class="bg-shapes" aria-hidden="true">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+
+    <div id="loginContainer" class="login-container" hidden>
+        <div class="glass-card login-card">
+            <div class="login-header">
+                <div class="header-icon"><i class="bx bx-shield-quarter"></i></div>
+                <h1>สำหรับผู้ดูแลระบบ</h1>
+                <p>เข้าสู่ระบบจัดการปัญหาเครือข่าย WiFi</p>
+            </div>
+            <form id="loginForm">
+                <div class="input-group">
+                    <label for="adminUsername">ชื่อผู้ใช้</label>
+                    <div class="input-icon">
+                        <i class="bx bx-user"></i>
+                        <input type="text" id="adminUsername" autocomplete="username" required>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="adminPassword">รหัสผ่าน</label>
+                    <div class="input-icon">
+                        <i class="bx bx-lock-alt"></i>
+                        <input type="password" id="adminPassword" autocomplete="current-password" required>
+                    </div>
+                </div>
+                <p id="loginError" class="form-error" role="alert"></p>
+                <button type="submit" class="submit-btn"><span>เข้าสู่ระบบ</span><i class="bx bx-log-in-circle"></i></button>
+                <p class="login-switch"><a href="index.html">กลับไปหน้าแจ้งปัญหา</a></p>
+            </form>
+        </div>
+    </div>
+
+    <div id="appContainer" class="container" hidden>
+        <header class="app-header glass-card">
+            <div class="header-icon"><i class="bx bx-shield-quarter"></i></div>
+            <h1>ศูนย์ควบคุมระบบอินเทอร์เน็ต</h1>
+            <div class="actions">
+                <button type="button" id="inventoryBtn" class="btn"><i class="bx bx-package"></i> เช็คอุปกรณ์</button>
+                <button type="button" id="resetRankingBtn" class="btn"><i class="bx bx-reset"></i> รีเซ็ตอันดับ</button>
+                <button type="button" id="clearAllBtn" class="btn danger"><i class="bx bx-trash"></i> ล้างข้อมูลแจ้ง</button>
+                <button type="button" id="logoutBtn" class="btn"><i class="bx bx-log-out"></i> ออกจากระบบ</button>
+            </div>
+        </header>
+
+        <div class="tabs glass-card" role="tablist">
+            <button type="button" role="tab" aria-selected="true" aria-controls="reportsTab"><i class="bx bx-message-alt-detail"></i> รายงานปัญหา</button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="networkTab"><i class="bx bx-buildings"></i> สถานะตามอาคาร</button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="analyticsTab"><i class="bx bx-line-chart"></i> วิเคราะห์</button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="settingsTab"><i class="bx bx-cog"></i> ตั้งค่า</button>
+        </div>
+
+        <p id="loadError" class="notice danger" role="alert" hidden></p>
+
+        <div id="reportsTab" class="tab-panel" role="tabpanel">
+            <section class="glass-card summary">
+                <h2><i class="bx bx-bulb"></i> สรุปภาพรวม</h2>
+                <p id="summaryText">กำลังโหลด...</p>
+            </section>
+            <section class="glass-card">
+                <div class="list-head">
+                    <h2><i class="bx bx-list-ul"></i> รายการปัญหาที่ได้รับแจ้ง</h2>
+                    <span id="issueCount" class="badge"></span>
+                </div>
+                <div class="filters">
+                    <input type="search" id="searchFilter" placeholder="ค้นหาชื่อ รหัส ห้อง รายละเอียด" aria-label="ค้นหา">
+                    <select id="buildingFilter" aria-label="กรองตามอาคาร"><option value="">ทุกอาคาร</option></select>
+                    <select id="statusFilter" aria-label="กรองตามสถานะ">
+                        <option value="">ทุกสถานะ</option>
+                        <option value="pending">กำลังดำเนินการ</option>
+                        <option value="resolved">แก้ไขแล้ว</option>
+                    </select>
+                </div>
+                <div id="issueList" class="issue-list"></div>
+            </section>
+        </div>
+
+        <div id="networkTab" class="tab-panel" role="tabpanel" hidden>
+            <section class="glass-card" id="alertsCard">
+                <h2><i class="bx bx-bell"></i> อาคารที่ควรตรวจสอบ</h2>
+                <p class="section-note">อาคารที่เรื่องค้างอยู่มีสัญญาณอ่อน (1-2 ขีด) เกิน 30%</p>
+                <div id="alertList" class="rows"></div>
+            </section>
+            <section class="glass-card">
+                <h2><i class="bx bx-buildings"></i> สถานะตามอาคาร</h2>
+                <p class="section-note">คำนวณจากเรื่องที่ผู้ใช้แจ้งเข้ามา ไม่ใช่การวัดจากอุปกรณ์จริง</p>
+                <div id="buildingList" class="rows"></div>
+            </section>
+        </div>
+
+        <div id="analyticsTab" class="tab-panel" role="tabpanel" hidden>
+            <div class="metrics" id="metrics"></div>
+            <section class="glass-card">
+                <h2><i class="bx bx-trophy"></i> อาคารที่ได้รับแจ้งสูงสุด</h2>
+                <p class="section-note">นับทุกเรื่องที่ยังไม่ถูกลบ</p>
+                <ol id="buildingRanking" class="ranking"></ol>
+            </section>
+        </div>
+
+        <div id="settingsTab" class="tab-panel" role="tabpanel" hidden>
+            <section class="glass-card">
+                <h2><i class="bx bx-bell"></i> การแจ้งเตือน</h2>
+                <label class="setting-row">
+                    <span>แสดงรายการอาคารที่ควรตรวจสอบ</span>
+                    <input type="checkbox" id="alertToggle" class="toggle">
+                </label>
+            </section>
+            <section class="glass-card">
+                <h2><i class="bx bx-wifi"></i> การกำหนดค่า WiFi</h2>
+                <p class="notice">ส่วนสาธิต: ยังไม่ได้เชื่อมต่อกับอุปกรณ์เครือข่ายจริง ค่าจะถูกจำไว้ในเบราว์เซอร์นี้เท่านั้น</p>
+                <form id="wifiForm">
+                    <div class="setting-row">
+                        <label for="ssid">ชื่อเครือข่าย (SSID)</label>
+                        <input type="text" id="ssid" value="CAMPUS-WiFi" maxlength="32" required>
+                    </div>
+                    <div class="setting-row">
+                        <label for="speedLimit">จำกัดความเร็วต่อผู้ใช้ (Mbps)</label>
+                        <input type="number" id="speedLimit" value="100" min="1" required>
+                    </div>
+                    <label class="setting-row">
+                        <span>เปิดใช้งานเครือข่าย Guest</span>
+                        <input type="checkbox" id="guestNetwork" class="toggle" checked>
+                    </label>
+                    <button type="submit" class="btn">บันทึกในเบราว์เซอร์นี้</button>
+                </form>
+            </section>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" role="status"></div>
+
+    <script src="shared.js"></script>
+    <script src="theme.js"></script>
+    <script src="admin.js"></script>
+</body>
+
+</html>

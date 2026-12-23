@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบแจ้งปัญหาอินเทอร์เน็ต WiFi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <button id="globalThemeToggle" class="floating-btn" title="เปลี่ยนธีม" aria-label="เปลี่ยนธีม"><i class="bx bx-sun"></i></button>
+    <div class="bg-shapes" aria-hidden="true">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+
+    <div id="loginContainer" class="login-container" hidden>
+        <div class="glass-card login-card">
+            <div class="login-header">
+                <div class="header-icon"><i class="bx bx-wifi"></i></div>
+                <h1>เข้าสู่ระบบ</h1>
+                <p>ระบบแจ้งปัญหาอินเทอร์เน็ต WiFi / 4G / 5G</p>
+            </div>
+            <form id="loginForm">
+                <div class="input-group">
+                    <label for="username">รหัสนักศึกษา / บุคลากร</label>
+                    <div class="input-icon">
+                        <i class="bx bx-user"></i>
+                        <input type="text" id="username" placeholder="กรอกรหัสประจำตัว" maxlength="30" autocomplete="off" required>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="fullName">ชื่อ - นามสกุล</label>
+                    <div class="input-icon">
+                        <i class="bx bx-id-card"></i>
+                        <input type="text" id="fullName" placeholder="กรอกชื่อ-นามสกุล" maxlength="100" autocomplete="name" required>
+                    </div>
+                </div>
+                <button type="submit" class="submit-btn"><span>เข้าสู่ระบบ</span><i class="bx bx-log-in-circle"></i></button>
+                <p class="login-switch"><a href="admin.html">สำหรับผู้ดูแลระบบ</a></p>
+            </form>
+        </div>
+    </div>
+
+    <div id="appContainer" class="container" hidden>
+        <header class="app-header glass-card">
+            <div class="header-icon"><i class="bx bx-wifi"></i></div>
+            <h1>ระบบแจ้งปัญหาอินเทอร์เน็ต</h1>
+            <div class="current-user">
+                <span id="currentUser"></span>
+                <button type="button" id="switchUserBtn" class="link-btn">เปลี่ยนผู้ใช้</button>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <section class="glass-card">
+                <h2><i class="bx bx-message-error"></i> แจ้งปัญหาการใช้งาน</h2>
+                <form id="issueForm">
+                    <div class="input-group">
+                        <label for="location">อาคาร / สถานที่</label>
+                        <select id="location" required>
+                            <option value="" disabled selected>เลือกอาคาร...</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="room">เลขห้อง / บริเวณ</label>
+                        <input type="text" id="room" placeholder="เช่น 5/0116 หรือ ชั้น 2 โซน A" maxlength="100" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="signalImage">ภาพแคปหน้าจอ <span class="optional">(ไม่บังคับ — AI จะอ่านขีดสัญญาณให้)</span></label>
+                        <input type="file" id="signalImage" class="visually-hidden" accept="image/png,image/jpeg,image/webp,image/gif,image/heic,image/heif">
+                        <label class="upload-area" id="uploadArea" for="signalImage">
+                            <i class="bx bx-cloud-upload"></i>
+                            <span>คลิกหรือลากภาพมาวางที่นี่<br>ให้เห็นแถบสัญญาณด้านบนของจอ</span>
+                        </label>
+                        <div id="imagePreview" class="image-preview" hidden>
+                            <img id="previewImg" alt="ภาพที่แนบ">
+                            <button type="button" id="removeImageBtn" aria-label="ลบภาพ"><i class="bx bx-x"></i></button>
+                        </div>
+                    </div>
+
+                    <fieldset class="input-group" id="signalPicker">
+                        <legend>ระดับสัญญาณ</legend>
+                        <div class="signal-options" id="signalOptions"></div>
+                        <p id="signalText" class="signal-text" role="status"></p>
+                    </fieldset>
+
+                    <div class="input-group">
+                        <label for="details">รายละเอียดเพิ่มเติม <span class="optional">(ไม่บังคับ)</span></label>
+                        <textarea id="details" rows="3" maxlength="1000" placeholder="เช่น เน็ตช้ามากช่วงเย็น หรือ หลุดบ่อยมาก"></textarea>
+                    </div>
+
+                    <button type="submit" class="submit-btn" id="submitBtn"><span>ส่งแจ้งปัญหา</span><i class="bx bx-send"></i></button>
+                </form>
+
+                <div class="hotline">
+                    <p>แจ้งปัญหาเร่งด่วน หรือติดต่อเจ้าหน้าที่โดยตรง</p>
+                    <a href="tel:021234567" class="submit-btn secondary"><i class="bx bxs-phone-call"></i><span>สายด่วน IT: 02-123-4567</span></a>
+                </div>
+            </section>
+
+            <section class="glass-card">
+                <h2><i class="bx bx-bar-chart-alt-2"></i> จุดปัญหามากที่สุด</h2>
+                <p class="section-note">จำนวนครั้งที่ได้รับแจ้งในเดือนนี้</p>
+                <ol class="ranking" id="topSpotsList"></ol>
+            </section>
+        </main>
+    </div>
+
+    <div id="toast" class="toast" role="status"></div>
+
+    <script src="shared.js"></script>
+    <script src="theme.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
